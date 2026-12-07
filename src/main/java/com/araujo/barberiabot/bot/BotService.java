@@ -66,25 +66,32 @@ public class BotService {
         this.whatsApp = whatsApp;
     }
 
+    /** Canal Meta (WhatsApp Cloud API): calcula la respuesta y la envía por la API de Meta. */
     public void procesarMensaje(String telefono, String nombre, String texto) {
+        whatsApp.enviarTexto(telefono, responder(telefono, nombre, texto));
+    }
+
+    /**
+     * Lógica del bot independiente del proveedor: recibe el mensaje del cliente
+     * y devuelve el texto de respuesta. La usan tanto Meta como Twilio.
+     */
+    public String responder(String telefono, String nombre, String texto) {
         String entrada = texto == null ? "" : texto.trim().toLowerCase(ES);
         boolean esNuevo = !conversaciones.containsKey(telefono);
         Conversacion conv = conversaciones.computeIfAbsent(telefono, t -> new Conversacion());
 
         if (esNuevo || PALABRAS_MENU.contains(entrada)) {
             conv.paso = Paso.MENU;
-            whatsApp.enviarTexto(telefono, menuPrincipal(nombre));
-            return;
+            return menuPrincipal(nombre);
         }
 
-        String respuesta = switch (conv.paso) {
+        return switch (conv.paso) {
             case MENU -> opcionMenu(conv, telefono, entrada);
             case SERVICIO -> elegirServicio(conv, entrada);
             case DIA -> elegirDia(conv, entrada);
             case HORA -> elegirHora(conv, entrada);
             case CONFIRMAR -> confirmar(conv, telefono, nombre, entrada);
         };
-        whatsApp.enviarTexto(telefono, respuesta);
     }
 
     // ---------- Menú ----------
